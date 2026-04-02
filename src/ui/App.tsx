@@ -104,6 +104,8 @@ export default function App() {
             setStatusMessage(data.message);
           } else if (event === "result") {
             setResult(data as RunResult);
+          } else if (event === "logs") {
+            setResult(prev => prev ? { ...prev, logs: data.logs } : prev);
           } else if (event === "error") {
             setResult({ workerId: "", generatedCode: data.generatedCode ?? "", fullCode: "", html: "", workerError: { message: data.error }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
           }

@@ -1,6 +1,7 @@
+import { exports as runtimeExports } from "cloudflare:workers";
 import { createWorker } from "@cloudflare/worker-bundler";
 import { DataService } from "./data-service";
-import { LogSession, DynamicWorkerTail } from "./log-session";
+import { LogSession, DynamicWorkerTail, type LogEntry } from "./log-session";
 
 export { DataService, LogSession, DynamicWorkerTail };
 
@@ -21,9 +22,18 @@ interface SavedReport {
   fullCode: string; // assembled worker source — used to re-bundle on isolate eviction
 }
 
-// Per-request ctx.exports — used to instantiate DataService as a binding for the dynamic worker
+// Module-level exports — used to access LogSession by name for log capture
+type ModuleExports = {
+  LogSession: {
+    getByName(name: string): Pick<LogSession, "waitForLogs" | "addLogs">;
+  };
+};
+const moduleExports = runtimeExports as unknown as ModuleExports;
+
+// Per-request ctx.exports — used to instantiate entrypoints for dynamic worker bindings
 type CtxExports = {
   DataService(options: { props: Record<string, unknown> }): Fetcher;
+  DynamicWorkerTail(options: { props: { workerId: string } }): Fetcher;
 };
 
 // ---------- Workers AI prompt ----------
@@ -297,6 +307,11 @@ async function _handleRun(
       // 3. Run dynamic worker — pass modules straight from createWorker, same as the playground
       const ctxExports = (ctx as unknown as { exports: CtxExports }).exports;
       const dataBinding = ctxExports.DataService({ props: {} });
+
+      // Set up log session before the worker fires so no tail events are missed
+      const logSession = moduleExports.LogSession.getByName(workerId);
+      const logWaiter = await logSession.waitForLogs();
+
       const worker = env.LOADER.get(workerId, async () => ({
         mainModule,
         modules: modules as Record<string, string>,
@@ -304,6 +319,7 @@ async function _handleRun(
         compatibilityFlags,
         globalOutbound: null,
         env: { DATA: dataBinding },
+        tails: [ctxExports.DynamicWorkerTail({ props: { workerId } })],
       }));
 
       const loadStart = Date.now();
@@ -323,10 +339,22 @@ async function _handleRun(
       }
       const runTime = Date.now() - runStart;
 
+      // Send the result immediately — don't block on log collection
       send("result", {
-        workerId, generatedCode: aiCode, fullCode, html, workerError, logs: [],
+        workerId, generatedCode: aiCode, fullCode, html, workerError,
+        logs: [], // populated by trailing "logs" event below
         timing: { buildTime, loadTime, runTime, totalTime: buildTime + loadTime + runTime },
       });
+
+      // Collect logs as a trailing SSE event — tail fires async after the
+      // dynamic worker completes; wait up to 5s then close the stream
+      try {
+        const logs = await logWaiter.getLogs(5000);
+        if (logs.length > 0) {
+          send("logs", { logs });
+        }
+      } catch { /* tail may not arrive — that's fine */ }
+
     } catch (err) {
       send("error", { error: `Unexpected error: ${err instanceof Error ? err.message : String(err)}` });
     } finally {

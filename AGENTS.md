@@ -129,7 +129,14 @@ On save, a human-readable slug is generated from the prompt (`makeSlug()` in `sr
 
 ### Log Capture Pipeline
 
-`LogSession` (Durable Object) and `DynamicWorkerTail` (`WorkerEntrypoint`) are fully implemented in `src/log-session.ts` but are not currently wired into `env.LOADER.get()`. The `tails: [...]` property is the mechanism to attach them. The logs field in API responses is always `[]` until this is connected.
+`LogSession` (Durable Object) and `DynamicWorkerTail` (`WorkerEntrypoint`) are implemented in `src/log-session.ts` and fully wired:
+
+- `tails: [ctxExports.DynamicWorkerTail({ props: { workerId } })]` is passed in the `LOADER.get()` callback
+- `moduleExports.LogSession.getByName(workerId).waitForLogs()` returns a `LogWaiter` `RpcTarget` before the dynamic worker runs
+- After `entrypoint.fetch()` returns, the loader waits up to 5s via `logWaiter.getLogs(5000)` for the tail to deliver
+- If logs arrive they are sent as a trailing `logs` SSE event; the UI handles this event and updates the log panel
+
+In practice the AI-generated workers have no `console.log` calls so the log panel will typically be empty on successful runs. Exceptions thrown by the dynamic worker DO surface as `exception`-level log entries. The pipeline is verified against the [Dynamic Workers observability docs](https://developers.cloudflare.com/dynamic-workers/usage/observability/).
 
 ---
 

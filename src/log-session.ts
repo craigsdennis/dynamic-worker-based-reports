@@ -1,15 +1,9 @@
-import { DurableObject, RpcTarget, WorkerEntrypoint, exports as runtimeExports } from "cloudflare:workers";
-
-type LogSessionExports = {
-  LogSession: {
-    getByName(name: string): {
-      addLogs(logs: LogEntry[]): Promise<void>;
-      waitForLogs(): Promise<LogWaiter>;
-    };
-  };
-};
-
-const exports = runtimeExports as unknown as LogSessionExports;
+import {
+  DurableObject,
+  RpcTarget,
+  WorkerEntrypoint,
+  exports as runtimeExports,
+} from "cloudflare:workers";
 
 export interface LogEntry {
   level: string;
@@ -56,13 +50,10 @@ function toRequestSummary(
   event: TraceItem,
   workerId: string
 ): StructuredDynamicWorkerEvent | null {
-  if (!isFetchTraceEvent(event.event)) {
-    return null;
-  }
+  if (!isFetchTraceEvent(event.event)) return null;
   const url = (event.event as TraceItemFetchEventInfo).request.url;
   const path = new URL(url).pathname;
   const status = (event.event as TraceItemFetchEventInfo).response?.status;
-
   return {
     source: "dynamic-worker-tail",
     workerId,
@@ -78,14 +69,11 @@ function toRequestSummary(
   };
 }
 
-function toExceptionEvents(
-  event: TraceItem,
-  workerId: string
-): StructuredDynamicWorkerEvent[] {
+function toExceptionEvents(event: TraceItem, workerId: string): StructuredDynamicWorkerEvent[] {
   return event.exceptions.map((exception: TraceException) => ({
-    source: "dynamic-worker-tail",
+    source: "dynamic-worker-tail" as const,
     workerId,
-    kind: "exception",
+    kind: "exception" as const,
     level: "error",
     message: exception.message,
     timestamp: exception.timestamp,
@@ -94,35 +82,29 @@ function toExceptionEvents(
   }));
 }
 
-function toLogEvents(
-  event: TraceItem,
-  workerId: string
-): StructuredDynamicWorkerEvent[] {
+function toLogEvents(event: TraceItem, workerId: string): StructuredDynamicWorkerEvent[] {
   return event.logs.map((log: TraceLog) => ({
-    source: "dynamic-worker-tail",
+    source: "dynamic-worker-tail" as const,
     workerId,
-    kind: "log",
+    kind: "log" as const,
     level: log.level,
     message: normalizeLogMessage(log.message),
     timestamp: log.timestamp,
   }));
 }
 
-function toRealtimeLogEntries(
-  events: StructuredDynamicWorkerEvent[]
-): LogEntry[] {
+function toRealtimeLogEntries(events: StructuredDynamicWorkerEvent[]): LogEntry[] {
   return events
-    .filter((event) => event.kind !== "request")
-    .map((event) => ({
-      level: event.level,
-      message:
-        event.kind === "exception" && event.name
-          ? `${event.name}: ${event.message}`
-          : event.message,
-      timestamp: event.timestamp,
+    .filter((e) => e.kind !== "request")
+    .map((e) => ({
+      level: e.level,
+      message: e.kind === "exception" && e.name ? `${e.name}: ${e.message}` : e.message,
+      timestamp: e.timestamp,
     }));
 }
 
+// LogWaiter is an RpcTarget — it stays alive inside the DO isolate while
+// the caller holds the stub, so getLogs() correctly blocks until logs arrive.
 class LogWaiter extends RpcTarget {
   private logs: LogEntry[] = [];
   private resolve: ((logs: LogEntry[]) => void) | undefined;
@@ -136,10 +118,7 @@ class LogWaiter extends RpcTarget {
   }
 
   async getLogs(timeoutMs: number): Promise<LogEntry[]> {
-    if (this.logs.length > 0) {
-      return this.logs;
-    }
-
+    if (this.logs.length > 0) return this.logs;
     return new Promise<LogEntry[]>((resolve) => {
       const timeout = setTimeout(() => resolve(this.logs), timeoutMs);
       this.resolve = (logs) => {
@@ -165,31 +144,35 @@ export class LogSession extends DurableObject {
   }
 }
 
+// ---- Type plumbing for cross-isolate exports access -------------------------
+
+type LogSessionExports = {
+  LogSession: {
+    getByName(name: string): {
+      addLogs(logs: LogEntry[]): Promise<void>;
+      waitForLogs(): Promise<LogWaiter>;
+    };
+  };
+};
+
+const exports = runtimeExports as unknown as LogSessionExports;
+
+// -----------------------------------------------------------------------------
+
 interface DynamicWorkerTailProps {
   workerId: string;
 }
 
-export class DynamicWorkerTail extends WorkerEntrypoint<
-  never,
-  DynamicWorkerTailProps
-> {
+export class DynamicWorkerTail extends WorkerEntrypoint<never, DynamicWorkerTailProps> {
   override async tail(events: TraceItem[]) {
-    const logSessionStub = exports.LogSession.getByName(
-      this.ctx.props.workerId
-    );
+    const logSessionStub = exports.LogSession.getByName(this.ctx.props.workerId);
 
     for (const event of events) {
       const structuredEvents: StructuredDynamicWorkerEvent[] = [];
       const requestSummary = toRequestSummary(event, this.ctx.props.workerId);
-
-      if (requestSummary) {
-        structuredEvents.push(requestSummary);
-      }
-
+      if (requestSummary) structuredEvents.push(requestSummary);
       structuredEvents.push(...toLogEvents(event, this.ctx.props.workerId));
-      structuredEvents.push(
-        ...toExceptionEvents(event, this.ctx.props.workerId)
-      );
+      structuredEvents.push(...toExceptionEvents(event, this.ctx.props.workerId));
 
       if (structuredEvents.length > 0) {
         await logSessionStub.addLogs(toRealtimeLogEntries(structuredEvents));
