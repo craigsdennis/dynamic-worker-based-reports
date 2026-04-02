@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Wrangler
+.wrangler/
+worker-configuration.d.ts
+
+# Environment / secrets
+.env
+.env.local
+.dev.vars
+
+# Agent skills (local tooling, not project code)
+.agents/
+.claude/
+.goose/
+.windsurf/
+
+# Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*

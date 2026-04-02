@@ -1,0 +1,396 @@
+import { useEffect, useRef, useState } from "react";
+import type { RunResult, LogEntry } from "./App";
+
+interface OutputPanelProps {
+  result: RunResult | null;
+  running: boolean;
+  statusMessage?: string;
+}
+
+export function OutputPanel({ result, running, statusMessage }: OutputPanelProps) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [activeTab, setActiveTab] = useState<"report" | "code">("report");
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    if (running) {
+      iframe.srcdoc = "";
+      return;
+    }
+    if (result?.html) {
+      iframe.srcdoc = result.html;
+    } else if (result?.workerError) {
+      iframe.srcdoc = "";
+    }
+  }, [result, running]);
+
+  const timing = result?.timing;
+  const isCold = timing ? timing.loadTime > 200 : false;
+
+  return (
+    <div style={styles.panel}>
+      <div style={styles.tabs}>
+        <button
+          style={{ ...styles.tab, ...(activeTab === "report" ? styles.tabActive : {}) }}
+          onClick={() => setActiveTab("report")}
+        >
+          Report
+        </button>
+        <button
+          style={{ ...styles.tab, ...(activeTab === "code" ? styles.tabActive : {}) }}
+          onClick={() => setActiveTab("code")}
+        >
+          Generated Code
+        </button>
+        {result?.workerId && (
+          <div style={styles.workerIdBadge}>
+            <span style={styles.workerIdLabel}>worker:</span>
+            <span style={styles.workerId}>{result.workerId.slice(0, 24)}…</span>
+          </div>
+        )}
+      </div>
+
+      <div style={styles.content}>
+        {activeTab === "report" && (
+          <div style={styles.reportArea}>
+            {running && (
+              <div style={styles.loadingOverlay}>
+                <div style={styles.spinner} />
+                <div style={styles.loadingText}>
+                  {statusMessage ?? "Generating code with Workers AI…"}
+                </div>
+              </div>
+            )}
+            {!running && result?.workerError && (
+              <div style={styles.errorBanner}>
+                <div style={styles.errorTitle}>Worker Error</div>
+                <div style={styles.errorMessage}>{result.workerError.message}</div>
+                {result.workerError.stack && (
+                  <pre style={styles.errorStack}>{result.workerError.stack}</pre>
+                )}
+              </div>
+            )}
+            <iframe
+              ref={iframeRef}
+              style={{
+                ...styles.iframe,
+                display: running || (result?.workerError && !result.html) ? "none" : "block",
+              }}
+              sandbox="allow-scripts"
+              title="Report Output"
+            />
+            {!running && !result && (
+              <div style={styles.placeholder}>
+                <div style={styles.placeholderIcon}>⚡</div>
+                <div style={styles.placeholderText}>
+                  Enter a prompt and click Run to generate a report
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "code" && (
+          <div style={styles.codeArea}>
+            {result?.generatedCode ? (
+              <pre style={styles.code}>{result.generatedCode}</pre>
+            ) : (
+              <div style={styles.placeholder}>
+                <div style={styles.placeholderText}>No code generated yet</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Logs + Timing */}
+      <div style={styles.logsSection}>
+        <div style={styles.logHeader}>
+          <span style={styles.logTitle}>Logs</span>
+          {timing && (
+            <div style={styles.timingRow}>
+              <TimingChip label="build" ms={timing.buildTime} />
+              <TimingChip
+                label={isCold ? "load (cold)" : "load (warm)"}
+                ms={timing.loadTime}
+                highlight={isCold}
+              />
+              <TimingChip label="run" ms={timing.runTime} />
+              <TimingChip label="total" ms={timing.totalTime} />
+            </div>
+          )}
+        </div>
+        <div style={styles.logEntries}>
+          {running && (
+            <div style={styles.logEntry}>
+              <span style={{ ...styles.logLevel, color: "#60a5fa" }}>info</span>
+              <span style={styles.logMsg}>Running…</span>
+            </div>
+          )}
+          {result?.logs.map((log, i) => (
+            <LogLine key={i} log={log} />
+          ))}
+          {result?.logs.length === 0 && !running && result && (
+            <div style={{ ...styles.logEntry, color: "#475569" }}>
+              No console output
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LogLine({ log }: { log: LogEntry }) {
+  const levelColor: Record<string, string> = {
+    log: "#94a3b8",
+    info: "#60a5fa",
+    warn: "#fbbf24",
+    error: "#f87171",
+    debug: "#a78bfa",
+  };
+  const color = levelColor[log.level] ?? "#94a3b8";
+  const ts = new Date(log.timestamp).toISOString().split("T")[1].slice(0, 12);
+
+  return (
+    <div style={styles.logEntry}>
+      <span style={{ ...styles.logTs }}>{ts}</span>
+      <span style={{ ...styles.logLevel, color }}>{log.level}</span>
+      <span style={styles.logMsg}>{log.message}</span>
+    </div>
+  );
+}
+
+function TimingChip({ label, ms, highlight }: { label: string; ms: number; highlight?: boolean }) {
+  return (
+    <div
+      style={{
+        ...styles.chip,
+        ...(highlight ? styles.chipHighlight : {}),
+      }}
+    >
+      <span style={styles.chipLabel}>{label}</span>
+      <span style={styles.chipValue}>{ms}ms</span>
+    </div>
+  );
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  panel: {
+    display: "flex",
+    flexDirection: "column",
+    background: "#0f1117",
+    overflow: "hidden",
+  },
+  tabs: {
+    display: "flex",
+    alignItems: "center",
+    gap: 0,
+    borderBottom: "1px solid #1e2433",
+    padding: "0 16px",
+    background: "#0d1117",
+    minHeight: 40,
+  },
+  tab: {
+    background: "none",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    color: "#64748b",
+    cursor: "pointer",
+    padding: "10px 14px",
+    fontSize: 13,
+    fontWeight: 500,
+  },
+  tabActive: {
+    color: "#e2e8f0",
+    borderBottomColor: "#3b82f6",
+  },
+  workerIdBadge: {
+    marginLeft: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    fontSize: 11,
+  },
+  workerIdLabel: {
+    color: "#475569",
+  },
+  workerId: {
+    color: "#64748b",
+    fontFamily: "monospace",
+  },
+  content: {
+    flex: 1,
+    overflow: "hidden",
+    position: "relative",
+  },
+  reportArea: {
+    height: "100%",
+    position: "relative",
+  },
+  iframe: {
+    width: "100%",
+    height: "100%",
+    border: "none",
+    background: "#fff",
+  },
+  loadingOverlay: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    background: "#0f1117",
+    zIndex: 10,
+  },
+  spinner: {
+    width: 36,
+    height: 36,
+    border: "3px solid #1e2d45",
+    borderTopColor: "#3b82f6",
+    borderRadius: "50%",
+    animation: "spin 0.8s linear infinite",
+  },
+  loadingText: {
+    color: "#64748b",
+    fontSize: 14,
+  },
+  errorBanner: {
+    background: "#1c0a0a",
+    border: "1px solid #7f1d1d",
+    margin: 16,
+    padding: 16,
+    borderRadius: 8,
+  },
+  errorTitle: {
+    color: "#f87171",
+    fontWeight: 700,
+    marginBottom: 8,
+    fontSize: 14,
+  },
+  errorMessage: {
+    color: "#fca5a5",
+    fontSize: 13,
+    fontFamily: "monospace",
+    wordBreak: "break-all",
+  },
+  errorStack: {
+    color: "#94a3b8",
+    fontSize: 11,
+    fontFamily: "monospace",
+    marginTop: 8,
+    overflow: "auto",
+    maxHeight: 120,
+    background: "#0f1117",
+    padding: 8,
+    borderRadius: 4,
+  },
+  placeholder: {
+    height: "100%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    color: "#334155",
+  },
+  placeholderIcon: {
+    fontSize: 48,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: "#475569",
+    textAlign: "center",
+  },
+  codeArea: {
+    height: "100%",
+    overflow: "auto",
+    padding: 16,
+  },
+  code: {
+    margin: 0,
+    fontFamily: "'Fira Code', 'JetBrains Mono', monospace",
+    fontSize: 12,
+    lineHeight: 1.6,
+    color: "#94a3b8",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-all",
+  },
+  logsSection: {
+    borderTop: "1px solid #1e2433",
+    background: "#080d15",
+    maxHeight: 200,
+    display: "flex",
+    flexDirection: "column",
+  },
+  logHeader: {
+    display: "flex",
+    alignItems: "center",
+    padding: "6px 12px",
+    borderBottom: "1px solid #1e2433",
+    gap: 12,
+  },
+  logTitle: {
+    fontSize: 11,
+    fontWeight: 600,
+    color: "#475569",
+    textTransform: "uppercase",
+    letterSpacing: "0.08em",
+  },
+  timingRow: {
+    display: "flex",
+    gap: 6,
+    marginLeft: "auto",
+    flexWrap: "wrap",
+  },
+  chip: {
+    display: "flex",
+    gap: 4,
+    background: "#0f1728",
+    border: "1px solid #1e2d45",
+    borderRadius: 4,
+    padding: "2px 8px",
+    fontSize: 11,
+    fontFamily: "monospace",
+  },
+  chipHighlight: {
+    borderColor: "#f59e0b",
+    background: "#1c1200",
+  },
+  chipLabel: {
+    color: "#475569",
+  },
+  chipValue: {
+    color: "#94a3b8",
+  },
+  logEntries: {
+    flex: 1,
+    overflow: "auto",
+    padding: "4px 0",
+  },
+  logEntry: {
+    display: "flex",
+    gap: 10,
+    padding: "3px 12px",
+    fontSize: 12,
+    fontFamily: "monospace",
+    alignItems: "baseline",
+  },
+  logTs: {
+    color: "#334155",
+    flexShrink: 0,
+    fontSize: 11,
+  },
+  logLevel: {
+    flexShrink: 0,
+    minWidth: 38,
+    fontSize: 11,
+  },
+  logMsg: {
+    color: "#94a3b8",
+    wordBreak: "break-all",
+  },
+};

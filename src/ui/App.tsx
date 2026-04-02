@@ -1,0 +1,245 @@
+import { useState, useEffect, useCallback } from "react";
+import { PromptPanel } from "./PromptPanel";
+import { OutputPanel } from "./OutputPanel";
+import { ReportList } from "./ReportList";
+
+export interface LogEntry {
+  level: string;
+  message: string;
+  timestamp: number;
+}
+
+export interface Timing {
+  buildTime: number;
+  loadTime: number;
+  runTime: number;
+  totalTime: number;
+}
+
+export interface RunResult {
+  workerId: string;
+  generatedCode: string;
+  fullCode: string;
+  html: string;
+  workerError: { message: string; stack?: string } | null;
+  logs: LogEntry[];
+  timing: Timing;
+}
+
+export interface SavedReport {
+  workerId: string;
+  slug: string;
+  prompt: string;
+  createdAt: string;
+}
+
+const DEMO_PROMPTS = [
+  "Show the top 10 countries by AI usage in 2025 as a ranked bar chart.",
+  "Show countries with the biggest trust gap — high usage but low trust — for 2025.",
+  "Compare average AI usage by region for 2024 vs 2025 as a grouped bar chart.",
+];
+
+// In dev, Vite proxies /api/* to the Worker. We use relative URLs everywhere.
+const API_BASE = "";
+
+export default function App() {
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [running, setRunning] = useState(false);
+  const [reports, setReports] = useState<SavedReport[]>([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+
+  const fetchReports = useCallback(async () => {
+    setLoadingReports(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/reports`);
+      const data = await res.json() as { reports: SavedReport[] };
+      setReports(data.reports ?? []);
+    } catch (err) {
+      console.error("Failed to fetch reports:", err);
+    } finally {
+      setLoadingReports(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReports();
+  }, [fetchReports]);
+
+  const [statusMessage, setStatusMessage] = useState("Generating code with Workers AI…");
+
+  const handleRun = async (prompt: string) => {
+    setRunning(true);
+    setResult(null);
+    setStatusMessage("Generating code with Workers AI…");
+
+    try {
+      const res = await fetch(`${API_BASE}/api/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+
+      if (!res.ok || !res.body) {
+        const data = await res.json() as { error?: string };
+        setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: data.error ?? "Unknown error" }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+        return;
+      }
+
+      // Consume SSE stream
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          const eventLine = part.split("\n").find(l => l.startsWith("event: "));
+          const dataLine = part.split("\n").find(l => l.startsWith("data: "));
+          if (!eventLine || !dataLine) continue;
+          const event = eventLine.slice(7).trim();
+          const data = JSON.parse(dataLine.slice(6));
+          if (event === "status") {
+            setStatusMessage(data.message);
+          } else if (event === "result") {
+            setResult(data as RunResult);
+          } else if (event === "error") {
+            setResult({ workerId: "", generatedCode: data.generatedCode ?? "", fullCode: "", html: "", workerError: { message: data.error }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+          }
+        }
+      }
+    } catch (err) {
+      setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: err instanceof Error ? err.message : String(err) }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleSave = async (prompt: string) => {
+    if (!result?.workerId || !result.fullCode) return;
+
+    await fetch(`${API_BASE}/api/save`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workerId: result.workerId,
+          prompt,
+          fullCode: result.fullCode,
+        }),
+    });
+    await fetchReports();
+  };
+
+  const handleKill = async (workerId: string) => {
+    await fetch(`${API_BASE}/api/reports/${workerId}`, { method: "DELETE" });
+    await fetchReports();
+  };
+
+  return (
+    <div style={styles.app}>
+      <header style={styles.header}>
+        <h1 style={styles.title}>Dynamic Workers Report Builder</h1>
+        <p style={styles.subtitle}>
+          Type a prompt → Workers AI writes JS → Dynamic Worker runs it → HTML report appears
+        </p>
+      </header>
+
+      <div style={styles.main}>
+        <PromptPanel
+          onRun={handleRun}
+          onSave={handleSave}
+          running={running}
+          hasResult={!!result?.workerId}
+          demoPrompts={DEMO_PROMPTS}
+        />
+        <OutputPanel result={result} running={running} statusMessage={statusMessage} />
+      </div>
+
+      <ReportList
+        reports={reports}
+        loading={loadingReports}
+        onKill={handleKill}
+        onRefresh={fetchReports}
+      />
+
+      <footer style={styles.footer}>
+        <div>
+          Built with 🧡 using{" "}
+          <a
+            href="https://developers.cloudflare.com/dynamic-workers/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={styles.footerLink}
+          >
+            Cloudflare Dynamic Workers
+          </a>
+        </div>
+        <div>
+          <a
+            href="https://github.com/craigsdennis/dynamic-worker-based-reports"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={styles.footerLink}
+          >
+            👀 the code
+          </a>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  app: {
+    fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    minHeight: "100vh",
+    background: "#0f1117",
+    color: "#e2e8f0",
+    display: "flex",
+    flexDirection: "column",
+  },
+  header: {
+    padding: "20px 24px 12px",
+    borderBottom: "1px solid #1e2433",
+    background: "#0d1220",
+  },
+  title: {
+    margin: 0,
+    fontSize: 22,
+    fontWeight: 700,
+    color: "#f8fafc",
+    letterSpacing: "-0.02em",
+  },
+  subtitle: {
+    margin: "4px 0 0",
+    fontSize: 13,
+    color: "#64748b",
+  },
+  main: {
+    display: "grid",
+    gridTemplateColumns: "360px 1fr",
+    gap: 0,
+    flex: 1,
+    minHeight: 0,
+    borderBottom: "1px solid #1e2433",
+  },
+  footer: {
+    position: "sticky",
+    bottom: 0,
+    borderTop: "1px solid #7c2d12",
+    background: "#1c0a00",
+    padding: "12px 24px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 4,
+    fontSize: 12,
+    color: "#9a3412",
+    textAlign: "center",
+  },
+  footerLink: {
+    color: "#f97316",
+    textDecoration: "none",
+  },
+};
