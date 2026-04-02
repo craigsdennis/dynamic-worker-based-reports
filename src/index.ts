@@ -84,11 +84,21 @@ Every report must include:
 
 Output ONLY the JavaScript. Start with: export default {`;
 
-function buildDynamicWorker(aiCode: string): string {
+function buildDynamicWorker(aiCode: string, prompt: string): string {
   // Strip any import statements — the worker is pure JS, charts are client-side
-  return aiCode
+  const stripped = aiCode
     .replace(/^import\s.+from\s+['"][^'"]+['"]\s*;?\s*\n?/gm, "")
     .trim();
+
+  // Inject a console.log so the log capture pipeline has something to show.
+  // We do this here rather than relying on the AI so it's always present.
+  const logLine = `console.log("Report request: ${prompt.replace(/"/g, '\\"').replace(/\n/g, " ")}");`;
+
+  // Insert after the opening of the fetch handler
+  return stripped.replace(
+    /async\s+fetch\s*\([^)]*\)\s*\{/,
+    (match) => `${match}\n    ${logLine}`
+  );
 }
 
 // ---------- Worker ID hash ----------
@@ -280,7 +290,7 @@ async function _handleRun(
         return;
       }
 
-      const fullCode = buildDynamicWorker(aiCode);
+      const fullCode = buildDynamicWorker(aiCode, prompt);
 
       // 2. Bundle the generated code with worker-bundler
       send("status", { stage: "bundle", message: "Bundling generated code…" });
