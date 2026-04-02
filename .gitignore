@@ -13,12 +13,6 @@ worker-configuration.d.ts
 .env.local
 .dev.vars
 
-# Agent skills (local tooling, not project code)
-.agents/
-.claude/
-.goose/
-.windsurf/
-
 # Editor
 .DS_Store
 *.swp
