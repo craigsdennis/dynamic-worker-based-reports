@@ -246,6 +246,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "10px 14px",
     fontSize: 13,
     fontWeight: 500,
+    outline: "none",
   },
   tabActive: {
     color: "#1a1a1a",
@@ -397,6 +398,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: "100%",
     overflow: "auto",
     padding: 16,
+    background: "#fffbf5",
   },
   code: {
     margin: 0,
