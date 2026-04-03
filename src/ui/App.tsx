@@ -37,6 +37,7 @@ const API_BASE = "";
 export default function App() {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [currentSlug, setCurrentSlug] = useState<string | undefined>(undefined);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
 
@@ -62,6 +63,7 @@ export default function App() {
   const handleRun = async (prompt: string) => {
     setRunning(true);
     setResult(null);
+    setCurrentSlug(undefined);
     setStatusMessage("Generating code with Workers AI…");
 
     try {
@@ -113,15 +115,17 @@ export default function App() {
   const handleSave = async (prompt: string) => {
     if (!result?.workerId || !result.fullCode) return;
 
-    await fetch(`${API_BASE}/api/save`, {
+    const saveRes = await fetch(`${API_BASE}/api/save`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workerId: result.workerId,
-          prompt,
-          fullCode: result.fullCode,
-        }),
+      body: JSON.stringify({
+        workerId: result.workerId,
+        prompt,
+        fullCode: result.fullCode,
+      }),
     });
+    const saveData = await saveRes.json() as { ok: boolean; slug?: string };
+    if (saveData.slug) setCurrentSlug(saveData.slug);
     await fetchReports();
   };
 
@@ -147,7 +151,7 @@ export default function App() {
           hasResult={!!result?.workerId}
           demoPrompts={DEMO_PROMPTS}
         />
-        <OutputPanel result={result} running={running} statusMessage={statusMessage} />
+        <OutputPanel result={result} running={running} statusMessage={statusMessage} slug={currentSlug} />
       </div>
 
       <ReportList

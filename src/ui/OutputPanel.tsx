@@ -5,25 +5,32 @@ interface OutputPanelProps {
   result: RunResult | null;
   running: boolean;
   statusMessage?: string;
+  slug?: string; // set after the report is saved
 }
 
-export function OutputPanel({ result, running, statusMessage }: OutputPanelProps) {
+export function OutputPanel({ result, running, statusMessage, slug }: OutputPanelProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [activeTab, setActiveTab] = useState<"report" | "code">("report");
+  const lastHtmlRef = useRef<string>("");
 
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
     if (running) {
       iframe.srcdoc = "";
+      lastHtmlRef.current = "";
       return;
     }
-    if (result?.html) {
+    // Only reassign srcdoc when html actually changes — avoids reloading the
+    // iframe when unrelated result fields (e.g. logs) update
+    if (result?.html && result.html !== lastHtmlRef.current) {
+      lastHtmlRef.current = result.html;
       iframe.srcdoc = result.html;
-    } else if (result?.workerError) {
+    } else if (!result?.html && lastHtmlRef.current) {
       iframe.srcdoc = "";
+      lastHtmlRef.current = "";
     }
-  }, [result, running]);
+  }, [result?.html, running]);
 
   return (
     <div style={styles.panel}>
@@ -40,12 +47,7 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
         >
           Generated Code
         </button>
-        {result?.workerId && (
-          <div style={styles.workerIdBadge}>
-            <span style={styles.workerIdLabel}>worker:</span>
-            <span style={styles.workerId}>{result.workerId.slice(0, 24)}…</span>
-          </div>
-        )}
+
       </div>
 
       <div style={styles.content}>
@@ -59,8 +61,10 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
                 <div style={{ ...styles.dot, background: "#28c840" }} />
               </div>
               <div style={styles.addressBar}>
-                {result?.workerId
-                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId.slice(-8)}`
+                {slug
+                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${slug}`
+                  : result?.workerId
+                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId}`
                   : "dynamic-workers-report-builder.craigsdemos.workers.dev"}
               </div>
             </div>
@@ -118,10 +122,10 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
         )}
       </div>
 
-      {/* Logs */}
+      {/* Dynamic Worker Logs */}
       <div style={styles.logsSection}>
         <div style={styles.logHeader}>
-          <span style={styles.logTitle}>Logs</span>
+          <span style={styles.logTitle}>Dynamic Worker Logs</span>
         </div>
         <div style={styles.logEntries}>
           {running && (
@@ -194,20 +198,6 @@ const styles: Record<string, React.CSSProperties> = {
   tabActive: {
     color: "#e2e8f0",
     borderBottomColor: "#3b82f6",
-  },
-  workerIdBadge: {
-    marginLeft: "auto",
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    fontSize: 11,
-  },
-  workerIdLabel: {
-    color: "#475569",
-  },
-  workerId: {
-    color: "#64748b",
-    fontFamily: "monospace",
   },
   content: {
     flex: 1,
@@ -393,6 +383,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   logMsg: {
     color: "#94a3b8",
-    wordBreak: "break-all",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
   },
 };
