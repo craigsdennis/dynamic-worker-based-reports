@@ -224,7 +224,6 @@ async function _handleRun(
   ctx.waitUntil((async () => {
     try {
       // 1. Generate code with AI (streaming keeps connection alive)
-      const buildStart = Date.now();
       send("status", { stage: "ai", message: "Generating code with Workers AI…" });
 
       // 1a. Stream AI response — generates only getData + getSpec functions
@@ -309,7 +308,6 @@ async function _handleRun(
         return;
       }
 
-      const buildTime = Date.now() - buildStart;
       const workerId = await makeWorkerId(fullCode);
 
       send("status", { stage: "run", message: "Running dynamic worker…" });
@@ -332,12 +330,9 @@ async function _handleRun(
         tails: [ctxExports.DynamicWorkerTail({ props: { workerId } })],
       }));
 
-      const loadStart = Date.now();
       const entrypoint = worker.getEntrypoint() as Fetcher & { __warmup__?: () => Promise<void> };
       try { await entrypoint.__warmup__?.(); } catch { /* expected */ }
-      const loadTime = Date.now() - loadStart;
 
-      const runStart = Date.now();
       let html = "";
       let workerError: { message: string; stack?: string } | null = null;
       try {
@@ -347,13 +342,11 @@ async function _handleRun(
       } catch (err) {
         workerError = { message: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined };
       }
-      const runTime = Date.now() - runStart;
 
       // Send the result immediately — don't block on log collection
       send("result", {
         workerId, generatedCode: aiCode, fullCode, html, workerError,
         logs: [], // populated by trailing "logs" event below
-        timing: { buildTime, loadTime, runTime, totalTime: buildTime + loadTime + runTime },
       });
 
       // Collect logs as a trailing SSE event — tail fires async after the

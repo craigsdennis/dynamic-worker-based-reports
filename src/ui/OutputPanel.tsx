@@ -25,9 +25,6 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
     }
   }, [result, running]);
 
-  const timing = result?.timing;
-  const isCold = timing ? timing.loadTime > 200 : false;
-
   return (
     <div style={styles.panel}>
       <div style={styles.tabs}>
@@ -104,22 +101,10 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
         )}
       </div>
 
-      {/* Logs + Timing */}
+      {/* Logs */}
       <div style={styles.logsSection}>
         <div style={styles.logHeader}>
           <span style={styles.logTitle}>Logs</span>
-          {timing && (
-            <div style={styles.timingRow}>
-              <TimingChip label="build" ms={timing.buildTime} />
-              <TimingChip
-                label={isCold ? "load (cold)" : "load (warm)"}
-                ms={timing.loadTime}
-                highlight={isCold}
-              />
-              <TimingChip label="run" ms={timing.runTime} />
-              <TimingChip label="total" ms={timing.totalTime} />
-            </div>
-          )}
         </div>
         <div style={styles.logEntries}>
           {running && (
@@ -162,19 +147,6 @@ function LogLine({ log }: { log: LogEntry }) {
   );
 }
 
-function TimingChip({ label, ms, highlight }: { label: string; ms: number; highlight?: boolean }) {
-  return (
-    <div
-      style={{
-        ...styles.chip,
-        ...(highlight ? styles.chipHighlight : {}),
-      }}
-    >
-      <span style={styles.chipLabel}>{label}</span>
-      <span style={styles.chipValue}>{ms}ms</span>
-    </div>
-  );
-}
 
 const styles: Record<string, React.CSSProperties> = {
   panel: {
@@ -339,32 +311,6 @@ const styles: Record<string, React.CSSProperties> = {
     color: "#475569",
     textTransform: "uppercase",
     letterSpacing: "0.08em",
-  },
-  timingRow: {
-    display: "flex",
-    gap: 6,
-    marginLeft: "auto",
-    flexWrap: "wrap",
-  },
-  chip: {
-    display: "flex",
-    gap: 4,
-    background: "#0f1728",
-    border: "1px solid #1e2d45",
-    borderRadius: 4,
-    padding: "2px 8px",
-    fontSize: 11,
-    fontFamily: "monospace",
-  },
-  chipHighlight: {
-    borderColor: "#f59e0b",
-    background: "#1c1200",
-  },
-  chipLabel: {
-    color: "#475569",
-  },
-  chipValue: {
-    color: "#94a3b8",
   },
   logEntries: {
     flex: 1,

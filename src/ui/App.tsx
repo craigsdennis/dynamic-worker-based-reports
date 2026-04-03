@@ -9,13 +9,6 @@ export interface LogEntry {
   timestamp: number;
 }
 
-export interface Timing {
-  buildTime: number;
-  loadTime: number;
-  runTime: number;
-  totalTime: number;
-}
-
 export interface RunResult {
   workerId: string;
   generatedCode: string;
@@ -23,7 +16,6 @@ export interface RunResult {
   html: string;
   workerError: { message: string; stack?: string } | null;
   logs: LogEntry[];
-  timing: Timing;
 }
 
 export interface SavedReport {
@@ -81,7 +73,7 @@ export default function App() {
 
       if (!res.ok || !res.body) {
         const data = await res.json() as { error?: string };
-        setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: data.error ?? "Unknown error" }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+        setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: data.error ?? "Unknown error" }, logs: [] });
         return;
       }
 
@@ -107,12 +99,12 @@ export default function App() {
           } else if (event === "logs") {
             setResult(prev => prev ? { ...prev, logs: data.logs } : prev);
           } else if (event === "error") {
-            setResult({ workerId: "", generatedCode: data.generatedCode ?? "", fullCode: "", html: "", workerError: { message: data.error }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+            setResult({ workerId: "", generatedCode: data.generatedCode ?? "", fullCode: "", html: "", workerError: { message: data.error }, logs: [] });
           }
         }
       }
     } catch (err) {
-      setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: err instanceof Error ? err.message : String(err) }, logs: [], timing: { buildTime: 0, loadTime: 0, runTime: 0, totalTime: 0 } });
+      setResult({ workerId: "", generatedCode: "", fullCode: "", html: "", workerError: { message: err instanceof Error ? err.message : String(err) }, logs: [] });
     } finally {
       setRunning(false);
     }
