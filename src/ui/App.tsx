@@ -37,6 +37,7 @@ const API_BASE = "";
 export default function App() {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [currentPrompt, setCurrentPrompt] = useState("");
   const [currentSlug, setCurrentSlug] = useState<string | undefined>(undefined);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
@@ -63,6 +64,7 @@ export default function App() {
   const handleRun = async (prompt: string) => {
     setRunning(true);
     setResult(null);
+    setCurrentPrompt(prompt);
     setCurrentSlug(undefined);
     setStatusMessage("Generating code with Workers AI…");
 
@@ -129,6 +131,26 @@ export default function App() {
     await fetchReports();
   };
 
+  const handleSaveAndOpen = async (): Promise<string | undefined> => {
+    if (!result?.workerId || !result.fullCode) return undefined;
+    // Already saved — just return the slug
+    if (currentSlug) return currentSlug;
+    // Save first, then return slug
+    const saveRes = await fetch(`${API_BASE}/api/save`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        workerId: result.workerId,
+        prompt: currentPrompt,
+        fullCode: result.fullCode,
+      }),
+    });
+    const saveData = await saveRes.json() as { ok: boolean; slug?: string };
+    if (saveData.slug) setCurrentSlug(saveData.slug);
+    await fetchReports();
+    return saveData.slug;
+  };
+
   const handleKill = async (workerId: string) => {
     await fetch(`${API_BASE}/api/reports/${workerId}`, { method: "DELETE" });
     await fetchReports();
@@ -151,7 +173,7 @@ export default function App() {
           hasResult={!!result?.workerId}
           demoPrompts={DEMO_PROMPTS}
         />
-        <OutputPanel result={result} running={running} statusMessage={statusMessage} slug={currentSlug} />
+        <OutputPanel result={result} running={running} statusMessage={statusMessage} slug={currentSlug} onSaveAndOpen={handleSaveAndOpen} />
       </div>
 
       <ReportList

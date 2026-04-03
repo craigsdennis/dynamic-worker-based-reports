@@ -6,12 +6,27 @@ interface OutputPanelProps {
   running: boolean;
   statusMessage?: string;
   slug?: string; // set after the report is saved
+  onSaveAndOpen?: () => Promise<string | undefined>; // saves, returns slug, caller opens tab
 }
 
-export function OutputPanel({ result, running, statusMessage, slug }: OutputPanelProps) {
+export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpen }: OutputPanelProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [activeTab, setActiveTab] = useState<"report" | "code">("report");
   const lastHtmlRef = useRef<string>("");
+  const [opening, setOpening] = useState(false);
+
+  const handleSaveAndOpen = async () => {
+    if (!onSaveAndOpen || opening) return;
+    setOpening(true);
+    try {
+      const resolvedSlug = await onSaveAndOpen();
+      if (resolvedSlug) {
+        window.open(`/r/${resolvedSlug}`, "_blank", "noopener,noreferrer");
+      }
+    } finally {
+      setOpening(false);
+    }
+  };
 
   useEffect(() => {
     const iframe = iframeRef.current;
@@ -67,6 +82,25 @@ export function OutputPanel({ result, running, statusMessage, slug }: OutputPane
                   ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId}`
                   : "dynamic-workers-report-builder.craigsdemos.workers.dev"}
               </div>
+              {result?.workerId && onSaveAndOpen && (
+                <button
+                  onClick={handleSaveAndOpen}
+                  disabled={opening}
+                  title={slug ? "Open in new tab" : "Save and open in new tab"}
+                  style={{
+                    ...styles.openTabBtn,
+                    ...(opening ? styles.openTabBtnDisabled : {}),
+                  }}
+                >
+                  {opening ? "…" : (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                      <polyline points="15 3 21 3 21 9"/>
+                      <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Content area */}
@@ -240,6 +274,22 @@ const styles: Record<string, React.CSSProperties> = {
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  openTabBtn: {
+    flexShrink: 0,
+    background: "none",
+    border: "none",
+    color: "#a3a3a3",
+    cursor: "pointer",
+    padding: "4px 6px",
+    borderRadius: 5,
+    display: "flex",
+    alignItems: "center",
+    lineHeight: 1,
+  },
+  openTabBtnDisabled: {
+    opacity: 0.4,
+    cursor: "not-allowed",
   },
   browserContent: {
     flex: 1,
