@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RunResult, LogEntry } from "./App";
+import { highlightText } from "@speed-highlight/core";
+import "./highlight-github-light.css";
 
 interface OutputPanelProps {
   result: RunResult | null;
@@ -146,7 +148,7 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
         {activeTab === "code" && (
           <div style={styles.codeArea}>
             {result?.generatedCode ? (
-              <pre style={styles.code}>{result.generatedCode}</pre>
+              <HighlightedCode code={result.generatedCode} />
             ) : (
               <div style={styles.placeholder}>
                 <div style={styles.placeholderText}>No code generated yet</div>
@@ -178,6 +180,23 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
         </div>
       </div>
     </div>
+  );
+}
+
+function HighlightedCode({ code }: { code: string }) {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    highlightText(code, "js").then((html) => {
+      if (ref.current) ref.current.innerHTML = html;
+    });
+  }, [code]);
+
+  return (
+    <pre style={styles.code}>
+      <code ref={ref} className="shj-lang-js">{code}</code>
+    </pre>
   );
 }
 
