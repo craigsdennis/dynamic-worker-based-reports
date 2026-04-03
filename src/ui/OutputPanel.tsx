@@ -68,94 +68,92 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
       </div>
 
       <div style={styles.content}>
-        {activeTab === "report" && (
-          <div style={styles.reportArea}>
-            {/* Browser chrome */}
-            <div style={styles.browserChrome}>
-              <div style={styles.trafficLights}>
-                <div style={{ ...styles.dot, background: "#ff5f57" }} />
-                <div style={{ ...styles.dot, background: "#febc2e" }} />
-                <div style={{ ...styles.dot, background: "#28c840" }} />
-              </div>
-              <div style={styles.addressBar}>
-                {slug
-                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${slug}`
-                  : result?.workerId
-                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId}`
-                  : "dynamic-workers-report-builder.craigsdemos.workers.dev"}
-              </div>
-              {result?.workerId && onSaveAndOpen && (
-                <button
-                  onClick={handleSaveAndOpen}
-                  disabled={opening}
-                  title={slug ? "Open in new tab" : "Save and open in new tab"}
-                  style={{
-                    ...styles.openTabBtn,
-                    ...(opening ? styles.openTabBtnDisabled : {}),
-                  }}
-                >
-                  {opening ? "…" : (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                      <polyline points="15 3 21 3 21 9"/>
-                      <line x1="10" y1="14" x2="21" y2="3"/>
-                    </svg>
-                  )}
-                </button>
-              )}
+        {/* Report tab — always mounted, hidden when code tab is active */}
+        <div style={{ ...styles.reportArea, display: activeTab === "report" ? "flex" : "none" }}>
+          {/* Browser chrome */}
+          <div style={styles.browserChrome}>
+            <div style={styles.trafficLights}>
+              <div style={{ ...styles.dot, background: "#ff5f57" }} />
+              <div style={{ ...styles.dot, background: "#febc2e" }} />
+              <div style={{ ...styles.dot, background: "#28c840" }} />
             </div>
-
-            {/* Content area */}
-            <div style={styles.browserContent}>
-              {running && (
-                <div style={styles.loadingOverlay}>
-                  <div style={styles.spinner} />
-                  <div style={styles.loadingText}>
-                    {statusMessage ?? "Generating code with Workers AI…"}
-                  </div>
-                </div>
-              )}
-              {!running && result?.workerError && (
-                <div style={styles.errorBanner}>
-                  <div style={styles.errorTitle}>Worker Error</div>
-                  <div style={styles.errorMessage}>{result.workerError.message}</div>
-                  {result.workerError.stack && (
-                    <pre style={styles.errorStack}>{result.workerError.stack}</pre>
-                  )}
-                </div>
-              )}
-              <iframe
-                ref={iframeRef}
+            <div style={styles.addressBar}>
+              {slug
+                ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${slug}`
+                : result?.workerId
+                ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId}`
+                : "dynamic-workers-report-builder.craigsdemos.workers.dev"}
+            </div>
+            {result?.workerId && onSaveAndOpen && (
+              <button
+                onClick={handleSaveAndOpen}
+                disabled={opening}
+                title={slug ? "Open in new tab" : "Save and open in new tab"}
                 style={{
-                  ...styles.iframe,
-                  display: running || (result?.workerError && !result.html) ? "none" : "block",
+                  ...styles.openTabBtn,
+                  ...(opening ? styles.openTabBtnDisabled : {}),
                 }}
-                sandbox="allow-scripts"
-                title="Report Output"
-              />
-              {!running && !result && (
-                <div style={styles.placeholder}>
-                  <div style={styles.placeholderIcon}>⚡</div>
-                  <div style={styles.placeholderText}>
-                    Enter a prompt and click Run to generate a report
-                  </div>
-                </div>
-              )}
-            </div>
+              >
+                {opening ? "…" : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                )}
+              </button>
+            )}
           </div>
-        )}
 
-        {activeTab === "code" && (
-          <div style={styles.codeArea}>
-            {result?.generatedCode ? (
-              <HighlightedCode code={result.generatedCode} />
-            ) : (
+          {/* Content area */}
+          <div style={styles.browserContent}>
+            {running && (
+              <div style={styles.loadingOverlay}>
+                <div style={styles.spinner} />
+                <div style={styles.loadingText}>
+                  {statusMessage ?? "Generating code with Workers AI…"}
+                </div>
+              </div>
+            )}
+            {!running && result?.workerError && (
+              <div style={styles.errorBanner}>
+                <div style={styles.errorTitle}>Worker Error</div>
+                <div style={styles.errorMessage}>{result.workerError.message}</div>
+                {result.workerError.stack && (
+                  <pre style={styles.errorStack}>{result.workerError.stack}</pre>
+                )}
+              </div>
+            )}
+            <iframe
+              ref={iframeRef}
+              style={{
+                ...styles.iframe,
+                display: running || (result?.workerError && !result.html) ? "none" : "block",
+              }}
+              sandbox="allow-scripts"
+              title="Report Output"
+            />
+            {!running && !result && (
               <div style={styles.placeholder}>
-                <div style={styles.placeholderText}>No code generated yet</div>
+                <div style={styles.placeholderIcon}>⚡</div>
+                <div style={styles.placeholderText}>
+                  Enter a prompt and click Run to generate a report
+                </div>
               </div>
             )}
           </div>
-        )}
+        </div>
+
+        {/* Code tab — always mounted, hidden when report tab is active */}
+        <div style={{ ...styles.codeArea, display: activeTab === "code" ? "block" : "none" }}>
+          {result?.generatedCode ? (
+            <HighlightedCode code={result.generatedCode} />
+          ) : (
+            <div style={styles.placeholder}>
+              <div style={styles.placeholderText}>No code generated yet</div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Dynamic Worker Logs */}
