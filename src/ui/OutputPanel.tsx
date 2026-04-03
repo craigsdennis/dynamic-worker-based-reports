@@ -51,40 +51,57 @@ export function OutputPanel({ result, running, statusMessage }: OutputPanelProps
       <div style={styles.content}>
         {activeTab === "report" && (
           <div style={styles.reportArea}>
-            {running && (
-              <div style={styles.loadingOverlay}>
-                <div style={styles.spinner} />
-                <div style={styles.loadingText}>
-                  {statusMessage ?? "Generating code with Workers AI…"}
+            {/* Browser chrome */}
+            <div style={styles.browserChrome}>
+              <div style={styles.trafficLights}>
+                <div style={{ ...styles.dot, background: "#ff5f57" }} />
+                <div style={{ ...styles.dot, background: "#febc2e" }} />
+                <div style={{ ...styles.dot, background: "#28c840" }} />
+              </div>
+              <div style={styles.addressBar}>
+                {result?.workerId
+                  ? `dynamic-workers-report-builder.craigsdemos.workers.dev/r/${result.workerId.slice(-8)}`
+                  : "dynamic-workers-report-builder.craigsdemos.workers.dev"}
+              </div>
+            </div>
+
+            {/* Content area */}
+            <div style={styles.browserContent}>
+              {running && (
+                <div style={styles.loadingOverlay}>
+                  <div style={styles.spinner} />
+                  <div style={styles.loadingText}>
+                    {statusMessage ?? "Generating code with Workers AI…"}
+                  </div>
                 </div>
-              </div>
-            )}
-            {!running && result?.workerError && (
-              <div style={styles.errorBanner}>
-                <div style={styles.errorTitle}>Worker Error</div>
-                <div style={styles.errorMessage}>{result.workerError.message}</div>
-                {result.workerError.stack && (
-                  <pre style={styles.errorStack}>{result.workerError.stack}</pre>
-                )}
-              </div>
-            )}
-            <iframe
-              ref={iframeRef}
-              style={{
-                ...styles.iframe,
-                display: running || (result?.workerError && !result.html) ? "none" : "block",
-              }}
-              sandbox="allow-scripts"
-              title="Report Output"
-            />
-            {!running && !result && (
-              <div style={styles.placeholder}>
-                <div style={styles.placeholderIcon}>⚡</div>
-                <div style={styles.placeholderText}>
-                  Enter a prompt and click Run to generate a report
+              )}
+              {!running && result?.workerError && (
+                <div style={styles.errorBanner}>
+                  <div style={styles.errorTitle}>Worker Error</div>
+                  <div style={styles.errorMessage}>{result.workerError.message}</div>
+                  {result.workerError.stack && (
+                    <pre style={styles.errorStack}>{result.workerError.stack}</pre>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+              <iframe
+                ref={iframeRef}
+                style={{
+                  ...styles.iframe,
+                  display: running || (result?.workerError && !result.html) ? "none" : "block",
+                }}
+                sandbox="allow-scripts"
+                title="Report Output"
+              />
+              {!running && !result && (
+                <div style={styles.placeholder}>
+                  <div style={styles.placeholderIcon}>⚡</div>
+                  <div style={styles.placeholderText}>
+                    Enter a prompt and click Run to generate a report
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -199,7 +216,46 @@ const styles: Record<string, React.CSSProperties> = {
   },
   reportArea: {
     height: "100%",
+    display: "flex",
+    flexDirection: "column",
+    background: "#1e1e1e",
+  },
+  browserChrome: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "8px 12px",
+    background: "#2d2d2d",
+    borderBottom: "1px solid #3a3a3a",
+    flexShrink: 0,
+  },
+  trafficLights: {
+    display: "flex",
+    gap: 6,
+    flexShrink: 0,
+  },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: "50%",
+  },
+  addressBar: {
+    flex: 1,
+    background: "#3a3a3a",
+    borderRadius: 6,
+    padding: "4px 10px",
+    fontSize: 12,
+    color: "#a3a3a3",
+    fontFamily: "monospace",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  browserContent: {
+    flex: 1,
     position: "relative",
+    overflow: "hidden",
+    background: "#fff",
   },
   iframe: {
     width: "100%",
