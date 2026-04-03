@@ -397,7 +397,6 @@ const styles: Record<string, React.CSSProperties> = {
     height: "100%",
     overflow: "auto",
     padding: 16,
-    background: "#fffbf5",
   },
   code: {
     margin: 0,
