@@ -162,18 +162,17 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
           <span style={styles.logTitle}>Dynamic Worker Logs</span>
         </div>
         <div style={styles.logEntries}>
-          {running && (
-            <div style={styles.logEntry}>
-              <span style={{ ...styles.logLevel, color: "#60a5fa" }}>info</span>
-              <span style={styles.logMsg}>Running…</span>
-            </div>
-          )}
           {result?.logs.map((log, i) => (
             <LogLine key={i} log={log} />
           ))}
-          {result?.logs.length === 0 && !running && result && (
+          {!running && result && result.logs.length === 0 && (
             <div style={{ ...styles.logEntry, color: "#b0a090" }}>
-              No console output
+              No console output from dynamic worker
+            </div>
+          )}
+          {!running && !result && (
+            <div style={{ ...styles.logEntry, color: "#b0a090" }}>
+              Logs from the dynamic worker will appear here
             </div>
           )}
         </div>
