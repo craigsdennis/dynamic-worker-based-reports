@@ -107,8 +107,8 @@ function formatAge(isoDate: string): string {
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
-    borderTop: "1px solid #1e2433",
-    background: "#080d15",
+    borderTop: "1px solid #e8e0d5",
+    background: "rgba(255,251,245,0.9)",
     padding: "12px 20px 16px",
   },
   header: {
@@ -120,13 +120,13 @@ const styles: Record<string, React.CSSProperties> = {
   title: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#475569",
+    color: "#8a7968",
     textTransform: "uppercase",
     letterSpacing: "0.08em",
   },
   count: {
-    background: "#1e2d45",
-    color: "#64748b",
+    background: "#f0ebe3",
+    color: "#8a7968",
     borderRadius: 10,
     fontSize: 11,
     padding: "1px 7px",
@@ -135,9 +135,9 @@ const styles: Record<string, React.CSSProperties> = {
   refreshBtn: {
     marginLeft: "auto",
     background: "none",
-    border: "1px solid #1e2d45",
+    border: "1px solid #e8e0d5",
     borderRadius: 4,
-    color: "#64748b",
+    color: "#8a7968",
     padding: "3px 10px",
     fontSize: 12,
     cursor: "pointer",
@@ -149,13 +149,13 @@ const styles: Record<string, React.CSSProperties> = {
   },
   empty: {
     fontSize: 13,
-    color: "#334155",
+    color: "#b0a090",
     padding: "8px 0",
   },
   card: {
-    background: "#0d1525",
-    border: "1px solid #1e2d45",
-    borderRadius: 8,
+    background: "#fff",
+    border: "1px solid #e8e0d5",
+    borderRadius: 10,
     padding: "10px 14px",
     display: "flex",
     alignItems: "center",
@@ -170,7 +170,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   prompt: {
     fontSize: 13,
-    color: "#cbd5e1",
+    color: "#1a1a1a",
     lineHeight: 1.4,
     marginBottom: 6,
   },
@@ -182,9 +182,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   age: {
     fontSize: 11,
-    color: "#475569",
+    color: "#b0a090",
   },
-
   slugRow: {
     display: "flex",
     alignItems: "center",
@@ -194,13 +193,13 @@ const styles: Record<string, React.CSSProperties> = {
   slugText: {
     fontSize: 11,
     fontFamily: "monospace",
-    color: "#475569",
+    color: "#8a7968",
   },
   copyBtn: {
     background: "none",
-    border: "1px solid #1e2d45",
+    border: "1px solid #e8e0d5",
     borderRadius: 3,
-    color: "#64748b",
+    color: "#8a7968",
     padding: "2px 8px",
     fontSize: 11,
     cursor: "pointer",
@@ -213,21 +212,22 @@ const styles: Record<string, React.CSSProperties> = {
   },
   openBtn: {
     display: "block",
-    background: "#1e3a5f",
-    border: "1px solid #1e4a7f",
-    color: "#93c5fd",
-    borderRadius: 5,
+    background: "#fff8f2",
+    border: "1px solid #fcd5b0",
+    color: "#c05a00",
+    borderRadius: 999,
     padding: "5px 12px",
     fontSize: 12,
     cursor: "pointer",
     textDecoration: "none",
     textAlign: "center",
+    fontWeight: 500,
   },
   killBtn: {
-    background: "#2d1515",
-    border: "1px solid #7f1d1d",
-    color: "#f87171",
-    borderRadius: 5,
+    background: "#fff",
+    border: "1px solid #e8e0d5",
+    color: "#b0a090",
+    borderRadius: 999,
     padding: "5px 12px",
     fontSize: 12,
     cursor: "pointer",

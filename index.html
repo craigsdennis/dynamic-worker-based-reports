@@ -8,7 +8,12 @@
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body, #root { height: 100%; }
-      body { background: #0f1117; }
+      body {
+        background-color: #fffbf5;
+        /* Cloudflare-style dotted grid */
+        background-image: radial-gradient(circle, #d4c5b0 0.75px, transparent 0.75px);
+        background-size: 12px 12px;
+      }
       @keyframes spin {
         to { transform: rotate(360deg); }
       }

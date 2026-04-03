@@ -172,7 +172,7 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
             <LogLine key={i} log={log} />
           ))}
           {result?.logs.length === 0 && !running && result && (
-            <div style={{ ...styles.logEntry, color: "#475569" }}>
+            <div style={{ ...styles.logEntry, color: "#b0a090" }}>
               No console output
             </div>
           )}
@@ -184,13 +184,13 @@ export function OutputPanel({ result, running, statusMessage, slug, onSaveAndOpe
 
 function LogLine({ log }: { log: LogEntry }) {
   const levelColor: Record<string, string> = {
-    log: "#94a3b8",
-    info: "#60a5fa",
-    warn: "#fbbf24",
-    error: "#f87171",
-    debug: "#a78bfa",
+    log: "#8a7968",
+    info: "#2563eb",
+    warn: "#c07800",
+    error: "#c05a00",
+    debug: "#7c5cbf",
   };
-  const color = levelColor[log.level] ?? "#94a3b8";
+  const color = levelColor[log.level] ?? "#8a7968";
   const ts = new Date(log.timestamp).toISOString().split("T")[1].slice(0, 12);
 
   return (
@@ -207,31 +207,31 @@ const styles: Record<string, React.CSSProperties> = {
   panel: {
     display: "flex",
     flexDirection: "column",
-    background: "#0f1117",
+    background: "transparent",
     overflow: "hidden",
   },
   tabs: {
     display: "flex",
     alignItems: "center",
     gap: 0,
-    borderBottom: "1px solid #1e2433",
+    borderBottom: "1px solid #e8e0d5",
     padding: "0 16px",
-    background: "#0d1117",
+    background: "rgba(255,251,245,0.8)",
     minHeight: 40,
   },
   tab: {
     background: "none",
     border: "none",
     borderBottom: "2px solid transparent",
-    color: "#64748b",
+    color: "#8a7968",
     cursor: "pointer",
     padding: "10px 14px",
     fontSize: 13,
     fontWeight: 500,
   },
   tabActive: {
-    color: "#e2e8f0",
-    borderBottomColor: "#3b82f6",
+    color: "#1a1a1a",
+    borderBottomColor: "#f6821f",
   },
   content: {
     flex: 1,
@@ -242,15 +242,15 @@ const styles: Record<string, React.CSSProperties> = {
     height: "100%",
     display: "flex",
     flexDirection: "column",
-    background: "#1e1e1e",
+    background: "#e8e0d5",
   },
   browserChrome: {
     display: "flex",
     alignItems: "center",
     gap: 10,
     padding: "8px 12px",
-    background: "#2d2d2d",
-    borderBottom: "1px solid #3a3a3a",
+    background: "#f5f0e8",
+    borderBottom: "1px solid #e8e0d5",
     flexShrink: 0,
   },
   trafficLights: {
@@ -265,21 +265,22 @@ const styles: Record<string, React.CSSProperties> = {
   },
   addressBar: {
     flex: 1,
-    background: "#3a3a3a",
+    background: "#fff",
     borderRadius: 6,
     padding: "4px 10px",
     fontSize: 12,
-    color: "#a3a3a3",
+    color: "#6b5d50",
     fontFamily: "monospace",
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
+    border: "1px solid #e8e0d5",
   },
   openTabBtn: {
     flexShrink: 0,
     background: "none",
     border: "none",
-    color: "#a3a3a3",
+    color: "#8a7968",
     cursor: "pointer",
     padding: "4px 6px",
     borderRadius: 5,
@@ -311,48 +312,48 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
-    background: "#0f1117",
+    background: "rgba(255,251,245,0.95)",
     zIndex: 10,
   },
   spinner: {
     width: 36,
     height: 36,
-    border: "3px solid #1e2d45",
-    borderTopColor: "#3b82f6",
+    border: "3px solid #e8e0d5",
+    borderTopColor: "#f6821f",
     borderRadius: "50%",
     animation: "spin 0.8s linear infinite",
   },
   loadingText: {
-    color: "#64748b",
+    color: "#8a7968",
     fontSize: 14,
   },
   errorBanner: {
-    background: "#1c0a0a",
-    border: "1px solid #7f1d1d",
+    background: "#fff5f0",
+    border: "1px solid #fcd5b0",
     margin: 16,
     padding: 16,
     borderRadius: 8,
   },
   errorTitle: {
-    color: "#f87171",
+    color: "#c05a00",
     fontWeight: 700,
     marginBottom: 8,
     fontSize: 14,
   },
   errorMessage: {
-    color: "#fca5a5",
+    color: "#7a3500",
     fontSize: 13,
     fontFamily: "monospace",
     wordBreak: "break-all",
   },
   errorStack: {
-    color: "#94a3b8",
+    color: "#8a7968",
     fontSize: 11,
     fontFamily: "monospace",
     marginTop: 8,
     overflow: "auto",
     maxHeight: 120,
-    background: "#0f1117",
+    background: "#fff8f2",
     padding: 8,
     borderRadius: 4,
   },
@@ -363,33 +364,35 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    color: "#334155",
+    background: "rgba(255,251,245,0.9)",
   },
   placeholderIcon: {
     fontSize: 48,
+    opacity: 0.5,
   },
   placeholderText: {
     fontSize: 14,
-    color: "#475569",
+    color: "#8a7968",
     textAlign: "center",
   },
   codeArea: {
     height: "100%",
     overflow: "auto",
     padding: 16,
+    background: "#fffbf5",
   },
   code: {
     margin: 0,
     fontFamily: "'Fira Code', 'JetBrains Mono', monospace",
     fontSize: 12,
     lineHeight: 1.6,
-    color: "#94a3b8",
+    color: "#4a3f33",
     whiteSpace: "pre-wrap",
     wordBreak: "break-all",
   },
   logsSection: {
-    borderTop: "1px solid #1e2433",
-    background: "#080d15",
+    borderTop: "1px solid #e8e0d5",
+    background: "rgba(255,251,245,0.95)",
     maxHeight: 200,
     display: "flex",
     flexDirection: "column",
@@ -398,13 +401,13 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     alignItems: "center",
     padding: "6px 12px",
-    borderBottom: "1px solid #1e2433",
+    borderBottom: "1px solid #e8e0d5",
     gap: 12,
   },
   logTitle: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#475569",
+    color: "#8a7968",
     textTransform: "uppercase",
     letterSpacing: "0.08em",
   },
@@ -422,7 +425,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "baseline",
   },
   logTs: {
-    color: "#334155",
+    color: "#b0a090",
     flexShrink: 0,
     fontSize: 11,
   },
@@ -432,7 +435,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11,
   },
   logMsg: {
-    color: "#94a3b8",
+    color: "#4a3f33",
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
   },
