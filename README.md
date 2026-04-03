@@ -20,10 +20,11 @@ sequenceDiagram
     actor User
     participant UI as React UI<br/>(Vite + Workers Assets)
     participant Loader as Loader Worker<br/>(src/index.ts)
-    participant AI as Workers AI<br/>(nemotron)
+    participant AI as Workers AI<br/>(@cf/nvidia/nemotron-3-120b-a12b)
     participant Bundler as worker-bundler
     participant DW as Dynamic Worker<br/>(AI-generated)
     participant DS as DataService<br/>(Workers RPC)
+    participant DO as LogSession<br/>(Durable Object)
     participant KV as KV Store<br/>(REPORTS)
 
     User->>UI: Type prompt, click Run
@@ -40,6 +41,11 @@ sequenceDiagram
     DW-->>Loader: HTML response
     Loader-->>UI: SSE result event (html, code, timing)
     UI-->>User: Render iframe report
+    Note over Loader,DO: Tail fires async after DW completes
+    Loader->>DO: waitForLogs() → getLogs()
+    DO-->>Loader: Log entries (console.log + exceptions)
+    Loader-->>UI: SSE logs event
+    UI-->>User: Update log panel
 
     User->>UI: Click Save
     UI->>Loader: POST /api/save
@@ -60,7 +66,7 @@ sequenceDiagram
 | [Workers RPC](https://developers.cloudflare.com/workers/runtime-apis/rpc/) | `DataService` via `ctx.exports` | Expose the survey dataset to the dynamic worker safely |
 | [Workers Assets](https://developers.cloudflare.com/workers/static-assets/) | — | Serve the React UI |
 | [KV](https://developers.cloudflare.com/kv/) | `REPORTS` | Store saved report metadata and source code |
-| [Durable Objects](https://developers.cloudflare.com/durable-objects/) | `LOG_SESSION` | Log capture pipeline (implemented, not yet wired) |
+| [Durable Objects](https://developers.cloudflare.com/durable-objects/) | `LOG_SESSION` | Log capture pipeline — bridges `DynamicWorkerTail` to the SSE response |
 
 ---
 
