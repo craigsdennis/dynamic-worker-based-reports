@@ -2,6 +2,8 @@
 
 > A demo app for the **"Run Code That Writes Itself"** video.
 
+[<img src="https://img.youtube.com/vi/Z9-wwXaoA68/0.jpg">](https://youtu.be/Z9-wwXaoA68 "Dynamic Workers: Run Code that Writes Itself")
+
 Type a natural-language prompt → Workers AI writes a JavaScript Cloudflare Worker → it runs as a [Dynamic Worker](https://developers.cloudflare.com/dynamic-workers/) with a controlled data binding → an interactive HTML report with a Chart.js chart appears in your browser. Save reports to get a shareable URL.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/craigsdennis/dynamic-worker-based-reports)
